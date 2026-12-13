@@ -6,7 +6,7 @@ DIST := dist
 .PHONY: help install dev build typecheck clean
 
 help: ## List available commands
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:[^#]*##?[[:space:]]*' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":[^#]*##?[[:space:]]*"}; {printf "  %-12s %s\n", $$1, $$2}'
 
 install: node_modules ## Install dependencies when package-lock.json updates
 node_modules: package-lock.json
