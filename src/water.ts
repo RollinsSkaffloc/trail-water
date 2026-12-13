@@ -13,6 +13,7 @@ export interface WaterSource {
   latest_status: Status | null;
   latest_observed_at: string | null;
   latest_note: string | null;
+  latest_fill_seconds: number | null;
 }
 
 export interface Report {
@@ -20,6 +21,7 @@ export interface Report {
   status: Status;
   note: string | null;
   observed_at: string;
+  fill_seconds: number | null;
 }
 
 export interface NewReport {
@@ -27,6 +29,7 @@ export interface NewReport {
   status: Status;
   note: string | null;
   observed_at: string;
+  fill_seconds: number | null;
 }
 
 const STORE_KEY = 'water-sources-v1';
@@ -84,7 +87,7 @@ export async function fetchReports(sourceId: string): Promise<Report[]> {
   if (!supabase || !navigator.onLine) return [];
   const { data } = await supabase
     .from('water_reports')
-    .select('id,status,note,observed_at')
+    .select('id,status,note,observed_at,fill_seconds')
     .eq('source_id', sourceId)
     .order('observed_at', { ascending: false })
     .limit(10);

@@ -19,8 +19,8 @@ docker compose up -d
 1. Create a free project at supabase.com. In the SQL Editor, run `supabase/schema.sql`.
 2. Copy `.env.example` to `.env` and fill in the project URL and anon key.
 3. `npm install`
-4. Load water sources (springs and named streams from OpenStreetMap). Use the secret key (`sb_secret_...`), never in `.env`:
-   `SUPABASE_URL=... SUPABASE_SERVICE_KEY=... npm run import:water`
+4. Load springs from the USGS National Hydrography Dataset. Use the secret key (`sb_secret_...`), never in `.env`:
+   `SUPABASE_URL=... SUPABASE_SERVICE_KEY=... npm run import:springs`
    Optional bbox args: `south west north east`.
 5. `npm run dev`
 
@@ -35,7 +35,9 @@ use **Save offline area**, then turn on airplane mode (GPS still works) and relo
   bucket, which the service worker (see `vite.config.ts`) serves cache-first.
 - `src/water.ts`: Supabase reads and writes, a local copy of sources, and a queue for reports
   posted without signal (sent when you are back online).
-- `supabase/schema.sql`: tables, a `water_source_status` view, and row-level security.
+- `supabase/schema.sql`: tables, a `water_source_status` view, and row-level security. Only USGS springs
+  are visible, and the database rejects reports on anything else. Existing databases: run
+  `supabase/migrations/002_usgs_springs_only.sql`, then `003_flow_rate.sql`.
 
 ## Known gaps
 

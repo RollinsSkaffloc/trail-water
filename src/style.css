@@ -65,8 +65,10 @@ i[data-status='dry'], .chip[data-status='dry']::before { background: var(--dry);
 #report-form fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #report-form legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
 #report-form label { display: grid; gap: 4px; }
+.hint { color: var(--muted); font-size: .85rem; }
+input:disabled { opacity: .5; }
 .opt { display: flex !important; align-items: center; gap: 8px; min-height: 40px; }
-input[type='datetime-local'], input[type='email'], textarea {
+input[type='datetime-local'], input[type='email'], input[type='number'], textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
 }
 

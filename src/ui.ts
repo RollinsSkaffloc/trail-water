@@ -1,4 +1,5 @@
 import { STALE_DAYS } from './config';
+import { formatFlow } from './flow';
 import { ageClass, fetchReports, submitReport, timeAgo, type Status, type WaterSource } from './water';
 
 const sheet = document.getElementById('sheet') as HTMLElement;
@@ -46,8 +47,9 @@ export async function openSheet(src: WaterSource, ctx: SheetContext) {
     latest = `<p class="latest">Last report was ${esc(timeAgo(src.latest_observed_at))}: ${STATUS_LABEL[src.latest_status].toLowerCase()}.
       Reports older than ${STALE_DAYS} days are shown as unknown. Carry extra water.</p>`;
   } else {
+    const flow = src.latest_fill_seconds ? `<br><span class="muted">${esc(formatFlow(src.latest_fill_seconds))}</span>` : '';
     latest = `<p class="latest"><span class="chip" data-status="${src.latest_status}">${STATUS_LABEL[src.latest_status]}</span>
-      reported ${esc(timeAgo(src.latest_observed_at))}</p>`;
+      reported ${esc(timeAgo(src.latest_observed_at))}${flow}</p>`;
   }
 
   const form = ctx.signedIn
@@ -58,6 +60,10 @@ export async function openSheet(src: WaterSource, ctx: SheetContext) {
             .map((s, i) => `<label class="opt"><input type="radio" name="status" value="${s}" ${i === 0 ? 'required' : ''}> ${STATUS_LABEL[s]}</label>`)
             .join('')}
         </fieldset>
+        <label id="flow-field">Flow rate (optional)
+          <input type="number" name="fill" min="0.5" max="3600" step="any" inputmode="decimal" placeholder="Seconds to fill a 1 L bottle">
+          <span class="hint">Hold a bottle under the flow and time it. Skip for standing water or a dry spring.</span>
+        </label>
         <label>Seen at <input type="datetime-local" name="observed" value="${localNow()}" max="${localNow()}" required></label>
         <label>Note <textarea name="note" maxlength="500" rows="2" placeholder="Flow rate, water clarity, access"></textarea></label>
         <button type="submit" class="primary">Post report</button>
@@ -77,15 +83,33 @@ export async function openSheet(src: WaterSource, ctx: SheetContext) {
   sheet.querySelector('.close')!.addEventListener('click', closeSheet);
   sheet.querySelector('#sheet-signin')?.addEventListener('click', ctx.onSignIn);
 
+  // A dry spring has no flow to measure.
+  const fillInput = sheet.querySelector<HTMLInputElement>('input[name="fill"]');
+  sheet.querySelectorAll<HTMLInputElement>('input[name="status"]').forEach((radio) =>
+    radio.addEventListener('change', () => {
+      if (!fillInput) return;
+      fillInput.disabled = radio.value === 'dry' && radio.checked;
+      if (fillInput.disabled) fillInput.value = '';
+    }),
+  );
+
   sheet.querySelector<HTMLFormElement>('#report-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget as HTMLFormElement);
     const observed = new Date(String(f.get('observed')));
+    const status = f.get('status') as Status;
+    const fillRaw = String(f.get('fill') ?? '').trim();
+    const fill = status === 'dry' || fillRaw === '' ? null : Number(fillRaw);
+    if (fill !== null && !(fill >= 0.5 && fill <= 3600)) {
+      toast('Flow time must be between 0.5 and 3600 seconds.');
+      return;
+    }
     try {
       const result = await submitReport({
         source_id: src.id,
-        status: f.get('status') as Status,
+        status,
         note: String(f.get('note') || '').trim() || null,
+        fill_seconds: fill,
         observed_at: new Date(Math.min(observed.getTime(), Date.now())).toISOString(),
       });
       toast(result === 'sent' ? 'Report posted.' : 'No signal. Report saved and will post when you are back online.');
@@ -102,7 +126,8 @@ export async function openSheet(src: WaterSource, ctx: SheetContext) {
     ? reports
         .map(
           (r) => `<li><span class="chip" data-status="${r.status}">${STATUS_LABEL[r.status]}</span>
-            <span class="muted">${esc(timeAgo(r.observed_at))}</span>${r.note ? `<p>${esc(r.note)}</p>` : ''}</li>`,
+            <span class="muted">${esc(timeAgo(r.observed_at))}</span>
+            ${r.fill_seconds ? `<p class="muted">${esc(formatFlow(r.fill_seconds))}</p>` : ''}${r.note ? `<p>${esc(r.note)}</p>` : ''}</li>`,
         )
         .join('')
     : '<li class="muted">Nothing to show. Reports load when you are online.</li>';

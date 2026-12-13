@@ -51,11 +51,20 @@ const sheetContext = {
   },
 };
 map.on('click', (e) => {
-  const pad = 12; // generous tap target for fingers
-  const hit = map.queryRenderedFeatures(
+  const pad = 16; // generous tap target for fingers
+  const hits = map.queryRenderedFeatures(
     [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]],
     { layers: ['water-points'] },
-  )[0];
+  );
+  // Several springs can sit under one tap: choose the nearest to the tap point.
+  let hit: (typeof hits)[number] | undefined;
+  let best = Infinity;
+  for (const h of hits) {
+    if (h.geometry.type !== 'Point') continue;
+    const p = map.project(h.geometry.coordinates as [number, number]);
+    const d = Math.hypot(p.x - e.point.x, p.y - e.point.y);
+    if (d < best) { best = d; hit = h; }
+  }
   const src = hit && sources.get(String(hit.properties?.id));
   if (src) openSheet(src, sheetContext);
   else closeSheet();
