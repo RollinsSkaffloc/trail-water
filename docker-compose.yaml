@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - "5173:5173"
+    volumes:
+      # Mount the source so edits hot-reload without a rebuild.
+      # Vite reads .env from here too.
+      - .:/app
+      # Keep the container's own node_modules instead of the host's.
+      - /app/node_modules
