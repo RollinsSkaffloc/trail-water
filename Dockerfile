@@ -4,7 +4,8 @@ WORKDIR /app
 
 RUN --mount=type=cache,target=/root/.npm \
     --mount=type=bind,source=package.json,target=package.json \
-    npm install
+    --mount=type=bind,source=package-lock.json,target=package-lock.json \
+    npm ci
 
 COPY . .
 

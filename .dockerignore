@@ -1,0 +1,20 @@
+# Installed inside the image; a host copy may contain macOS-only binaries
+node_modules
+
+# Build output
+dist
+dev-dist
+*.tsbuildinfo
+
+# Secrets stay out of the image (compose mounts the project, so Vite still reads .env in dev)
+.env
+.env.*
+!.env.example
+
+# Not needed to run the app
+.git
+.github
+*.log
+.DS_Store
+.vscode
+.idea
